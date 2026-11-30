@@ -1,0 +1,1544 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>カードゲームツール</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+    </style>
+    <style>
+      :root {
+        --bg: #f2efe6;
+        --bg-2: #e9e4d4;
+        --surface: #fffdf6;
+        --surface-2: #f6f1e2;
+        --ink: #22301f;
+        --ink-soft: #5a6650;
+        --line: #d8d0ba;
+        --felt: #1e5c40;
+        --felt-deep: #14402c;
+        --felt-ink: #eef7ee;
+        --gold: #c9922e;
+        --gold-soft: #f3e3bb;
+        --red: #b3372c;
+        --red-soft: #f6d9d4;
+        --green: #2e7d46;
+        --green-soft: #d8ecd9;
+        --shadow: 0 2px 10px rgba(34, 48, 31, .10);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101711;
+          --bg-2: #0b100c;
+          --surface: #1b261c;
+          --surface-2: #22301f;
+          --ink: #e9f0e2;
+          --ink-soft: #a3b198;
+          --line: #35452f;
+          --felt: #1e5c40;
+          --felt-deep: #123626;
+          --felt-ink: #eef7ee;
+          --gold: #d9a83f;
+          --gold-soft: #3d3212;
+          --red: #e0685c;
+          --red-soft: #452520;
+          --green: #6fbf7f;
+          --green-soft: #1d3620;
+          --shadow: 0 2px 12px rgba(0,0,0,.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.55;
+      }
+      .num { font-family: "Oswald", "M PLUS Rounded 1c", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+      button { font-family: inherit; cursor: pointer; }
+      input, select { font-family: inherit; }
+
+      /* ---------- Tab bar ---------- */
+      .tabbar {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--felt-deep);
+        padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px) * 0);
+        box-shadow: 0 2px 10px rgba(0,0,0,.25);
+      }
+      .tabbar-inner {
+        max-width: 960px; margin: 0 auto;
+        display: flex; gap: 6px; flex-wrap: wrap;
+      }
+      .tab-btn {
+        flex: 1 1 auto;
+        min-height: 46px;
+        padding: 8px 10px;
+        border: 1.5px solid rgba(255,255,255,.25);
+        background: transparent;
+        color: #dcead9;
+        border-radius: 10px;
+        font-size: 15px; font-weight: 700;
+        white-space: nowrap;
+      }
+      .tab-btn[aria-selected="true"] {
+        background: var(--gold);
+        border-color: var(--gold);
+        color: #241a02;
+      }
+      main { max-width: 960px; margin: 0 auto; padding: 18px 14px 48px; }
+      .panel { display: none; }
+      .panel.active { display: block; }
+      .panel h2 { font-size: 20px; margin: 4px 0 4px; font-weight: 800; }
+      .panel .lead { color: var(--ink-soft); font-size: 14px; margin: 0 0 16px; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .row.between { justify-content: space-between; }
+
+      .chip {
+        min-height: 44px; padding: 8px 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        font-size: 15px; font-weight: 700;
+      }
+      .chip[aria-pressed="true"] { background: var(--felt); border-color: var(--felt); color: #fff; }
+      .btn {
+        min-height: 48px; padding: 10px 20px;
+        border-radius: 12px; border: none;
+        background: var(--felt); color: #fff;
+        font-size: 16px; font-weight: 800;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn.gold { background: var(--gold); color: #241a02; }
+      .btn.ghost { background: var(--surface-2); color: var(--ink); border: 1.5px solid var(--line); }
+      .btn.danger { background: var(--red); color: #fff; }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .btn:disabled:active { transform: none; }
+
+      label.field { display: block; font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 4px; }
+      input[type="number"], input[type="text"], select {
+        min-height: 48px; padding: 8px 12px;
+        border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--surface); color: var(--ink);
+        font-size: 17px; width: 100%;
+      }
+      input[type="number"] { font-family: "Oswald", sans-serif; }
+
+      /* ---------- Life counter ---------- */
+      .life-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+      @media (min-width: 620px) { .life-grid { grid-template-columns: 1fr 1fr; } }
+      .player {
+        position: relative; overflow: hidden;
+        border-radius: var(--radius);
+        background: var(--felt);
+        color: var(--felt-ink);
+        box-shadow: var(--shadow);
+        padding: 16px 16px 14px;
+        transition: filter .3s;
+      }
+      .player.p2 { background: #7a4a1e; }
+      .player.p3 { background: #31567d; }
+      .player.p4 { background: #6d2f4f; }
+      @media (prefers-color-scheme: dark) {
+        .player.p2 { background: #5f3a18; }
+        .player.p3 { background: #24405e; }
+        .player.p4 { background: #52233c; }
+      }
+      .player.dead { filter: grayscale(.85) brightness(.72); }
+      .player .pname {
+        background: transparent; border: none; color: inherit;
+        font-size: 17px; font-weight: 800; width: 100%;
+        padding: 2px 4px; min-height: 36px;
+        border-bottom: 1.5px dashed rgba(255,255,255,.35);
+        border-radius: 0;
+      }
+      .player .pname:focus { outline: 2px solid var(--gold); }
+      .life-num {
+        font-size: clamp(56px, 14vw, 84px); font-weight: 700; line-height: 1.05;
+        text-align: center; margin: 6px 0 2px; position: relative;
+      }
+      .life-delta {
+        position: absolute; left: 50%; top: -6px; transform: translateX(-50%);
+        font-size: 22px; font-weight: 700; opacity: 0; pointer-events: none;
+        font-family: "Oswald", sans-serif;
+      }
+      .life-delta.show { animation: floatUp 1s ease-out forwards; }
+      .life-delta.plus { color: #a9ecb4; }
+      .life-delta.minus { color: #ffb3ab; }
+      @keyframes floatUp {
+        0% { opacity: 0; transform: translate(-50%, 8px); }
+        20% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -22px); }
+      }
+      .life-btns { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+      .life-btns button {
+        min-height: 52px; border-radius: 10px; border: none;
+        font-family: "Oswald", sans-serif; font-size: 17px; font-weight: 600;
+        background: rgba(255,255,255,.16); color: #fff;
+      }
+      .life-btns button:active { background: rgba(255,255,255,.38); transform: scale(.95); }
+      .life-btns button.neg { background: rgba(0,0,0,.28); }
+      .sub-counters { display: flex; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+      .sub-counter { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+      .sub-counter .sc-val { font-family: "Oswald", sans-serif; font-size: 19px; min-width: 30px; text-align: center; }
+      .sub-counter button {
+        width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
+        border: none; background: rgba(255,255,255,.18); color: #fff;
+        font-size: 18px; font-weight: 800; line-height: 1;
+      }
+      .sub-counter button:active { background: rgba(255,255,255,.4); }
+      .dead-badge {
+        position: absolute; top: 12px; right: 12px;
+        background: var(--red); color: #fff; font-weight: 800; font-size: 13px;
+        padding: 4px 12px; border-radius: 999px; display: none;
+      }
+      .player.dead .dead-badge { display: block; }
+      .winner-banner {
+        display: none; text-align: center; font-weight: 800; font-size: 18px;
+        background: var(--gold-soft); border: 1.5px solid var(--gold);
+        color: var(--ink); border-radius: var(--radius); padding: 12px; margin-bottom: 14px;
+      }
+      .winner-banner.show { display: block; }
+      .log-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+      .log-list li { padding: 7px 2px; border-bottom: 1px dashed var(--line); display: flex; justify-content: space-between; gap: 10px; }
+      .log-list li:last-child { border-bottom: none; }
+      .log-list .lt { color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
+      .empty-note { color: var(--ink-soft); font-size: 14px; }
+
+      /* ---------- Dice ---------- */
+      .dice-stage {
+        min-height: 150px; display: flex; flex-wrap: wrap; gap: 12px;
+        align-items: center; justify-content: center;
+        background: var(--felt); border-radius: var(--radius);
+        padding: 22px 14px; margin-bottom: 14px;
+      }
+      .die {
+        width: 74px; height: 74px; border-radius: 14px;
+        background: #fffdf6; color: #22301f;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        box-shadow: 0 4px 0 rgba(0,0,0,.25);
+      }
+      .die .dv { font-family: "Oswald", sans-serif; font-size: 34px; font-weight: 700; line-height: 1; }
+      .die .dt { font-size: 11px; font-weight: 700; color: #7a7462; margin-top: 2px; }
+      .die.rolling { animation: shake .5s ease-in-out; }
+      @keyframes shake {
+        0%,100% { transform: rotate(0) translateY(0); }
+        25% { transform: rotate(-9deg) translateY(-7px); }
+        50% { transform: rotate(7deg) translateY(3px); }
+        75% { transform: rotate(-5deg) translateY(-4px); }
+      }
+      .dice-total { text-align: center; font-size: 17px; margin-bottom: 14px; }
+      .dice-total .num { font-size: 30px; font-weight: 700; }
+      .history-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .history-chips span {
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 4px 12px; font-size: 13px;
+        font-family: "Oswald", sans-serif;
+      }
+      .stepper { display: flex; align-items: center; gap: 8px; }
+      .stepper button {
+        width: 48px; height: 48px; min-height: 48px; border-radius: 12px;
+        border: 1.5px solid var(--line); background: var(--surface-2);
+        font-size: 22px; font-weight: 800; color: var(--ink);
+      }
+      .stepper .sv { font-family: "Oswald", sans-serif; font-size: 24px; font-weight: 600; min-width: 44px; text-align: center; }
+
+      /* ---------- Coin ---------- */
+      .coin-wrap { perspective: 900px; display: flex; justify-content: center; padding: 18px 0 8px; }
+      .coin {
+        width: 168px; height: 168px; border-radius: 50%; position: relative;
+        transform-style: preserve-3d;
+      }
+      .coin-face {
+        position: absolute; inset: 0; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 52px; font-weight: 800;
+        backface-visibility: hidden; -webkit-backface-visibility: hidden;
+        border: 7px solid #a87c22;
+      }
+      .coin-front { background: radial-gradient(circle at 35% 30%, #f7df8e, #d9a83f 70%); color: #5c4305; }
+      .coin-back { background: radial-gradient(circle at 35% 30%, #e8e4d8, #b9b2a0 70%); color: #4c4636; transform: rotateY(180deg); border-color: #8d8570; }
+      .coin.flipping { animation: coinflip 1s cubic-bezier(.3,.6,.4,1) forwards; }
+      @keyframes coinflip {
+        0% { transform: rotateY(0) translateY(0); }
+        30% { transform: rotateY(720deg) translateY(-46px); }
+        60% { transform: rotateY(1260deg) translateY(0); }
+        100% { transform: rotateY(1440deg) translateY(0); }
+      }
+      .coin-result { text-align: center; font-size: 20px; font-weight: 800; min-height: 32px; }
+      .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stat-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+      .stat-box .num { font-size: 30px; font-weight: 700; display: block; }
+      .stat-box small { color: var(--ink-soft); font-weight: 700; }
+      .fp-players { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+      .fp-player {
+        width: 62px; height: 62px; border-radius: 50%;
+        border: 2.5px solid var(--line); background: var(--surface-2);
+        font-family: "Oswald", sans-serif; font-size: 24px; font-weight: 700; color: var(--ink);
+        transition: background .12s, transform .12s;
+      }
+      .fp-player.lit { background: var(--gold); border-color: var(--gold); color: #241a02; transform: scale(1.12); }
+      .fp-player.winner { background: var(--felt); border-color: var(--felt); color: #fff; transform: scale(1.18); }
+
+      /* ---------- Timer ---------- */
+      .timer-display { text-align: center; padding: 8px 0 2px; }
+      .timer-display .num { font-size: clamp(56px, 15vw, 88px); font-weight: 700; line-height: 1.1; }
+      .timer-display.timeup .num { color: var(--red); animation: blink .5s steps(2) 6; }
+      @keyframes blink { 50% { opacity: .25; } }
+      .ring-wrap { display: flex; justify-content: center; }
+      .ring-bg { stroke: var(--line); }
+      .ring-fg { stroke: var(--gold); transition: stroke-dashoffset .25s linear; }
+      .lap-list { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+      .lap-list li { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px dashed var(--line); }
+      .seg { display: flex; gap: 6px; margin-bottom: 14px; }
+      .seg button {
+        flex: 1; min-height: 46px; border-radius: 10px;
+        border: 1.5px solid var(--line); background: var(--surface-2);
+        font-weight: 800; font-size: 15px; color: var(--ink);
+      }
+      .seg button[aria-pressed="true"] { background: var(--felt); color: #fff; border-color: var(--felt); }
+
+      /* ---------- Probability ---------- */
+      .prob-big { text-align: center; padding: 6px 0 2px; }
+      .prob-big .num { font-size: clamp(52px, 14vw, 76px); font-weight: 700; color: var(--felt); line-height: 1.1; }
+      @media (prefers-color-scheme: dark) { .prob-big .num { color: var(--green); } }
+      .prob-bars { margin-top: 14px; display: grid; gap: 8px; }
+      .prob-row { display: grid; grid-template-columns: 74px 1fr 64px; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+      .prob-track { height: 20px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+      .prob-fill { height: 100%; background: var(--gold); border-radius: 5px; transition: width .4s ease; }
+      .prob-row .num { text-align: right; font-size: 16px; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+      .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 560px) { .form-grid-2 { grid-template-columns: 1fr; } }
+
+      /* ---------- Counters ---------- */
+      .counter-item {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 12px 14px; margin-bottom: 10px; flex-wrap: wrap;
+      }
+      .counter-item .cname { font-weight: 800; font-size: 16px; flex: 1 1 110px; word-break: break-all; }
+      .counter-item .cval { font-family: "Oswald", sans-serif; font-size: 34px; font-weight: 700; min-width: 64px; text-align: center; }
+      .counter-item .cbtn {
+        width: 52px; height: 52px; min-height: 52px; border-radius: 12px; border: none;
+        font-size: 24px; font-weight: 800; line-height: 1;
+      }
+      .counter-item .cbtn.minus { background: var(--red-soft); color: var(--red); }
+      .counter-item .cbtn.plus { background: var(--green-soft); color: var(--green); }
+      .counter-item .cdel {
+        min-height: 40px; padding: 6px 12px; border-radius: 8px;
+        border: 1.5px solid var(--line); background: transparent; color: var(--ink-soft);
+        font-size: 13px; font-weight: 700;
+      }
+      /* ---------- Gear & support ---------- */
+      .gear-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+      @media (min-width: 620px) { .gear-grid { grid-template-columns: 1fr 1fr; } }
+      .gear-card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; }
+      .gear-card p { margin: 0 0 8px; font-size: 14px; }
+      .gear-card .points { margin: 0 0 12px; padding-left: 18px; font-size: 14px; }
+      .gear-card .points li { margin-bottom: 3px; }
+      .gear-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .gear-link {
+        display: none; min-height: 44px; padding: 9px 16px; border-radius: 10px;
+        background: var(--gold); color: #241a02; font-weight: 800; font-size: 14px;
+        text-decoration: none; align-items: center;
+      }
+      .gear-link.show { display: inline-flex; }
+      .gear-link.amazon { background: #232f3e; color: #fff; }
+      .copy-btn {
+        min-height: 44px; padding: 9px 14px; border-radius: 10px;
+        border: 1.5px solid var(--line); background: var(--surface-2);
+        color: var(--ink); font-weight: 700; font-size: 14px;
+      }
+      .aff-note { font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
+      .check-list { list-style: none; margin: 0; padding: 0; }
+      .check-list li {
+        display: flex; gap: 10px; align-items: flex-start;
+        padding: 9px 2px; border-bottom: 1px dashed var(--line); font-size: 15px;
+      }
+      .check-list li:last-child { border-bottom: none; }
+      .check-list .mark {
+        flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+        background: var(--green-soft); color: var(--green);
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 14px; margin-top: 1px;
+      }
+      .step-list { display: grid; gap: 12px; }
+      .step-item { display: flex; gap: 12px; align-items: flex-start; }
+      .step-num {
+        flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+        background: var(--felt); color: #fff; font-family: "Oswald", sans-serif;
+        font-weight: 700; font-size: 17px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .step-item strong { display: block; font-size: 15px; margin-bottom: 2px; }
+      .step-item p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+      /* ---------- Guide articles ---------- */
+      .guide-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 800; }
+      .guide-card p { margin: 0 0 8px; font-size: 14px; }
+      .guide-card .points { margin: 0; padding-left: 18px; font-size: 14px; }
+      .guide-card .points li { margin-bottom: 4px; }
+      .guide-card .points li:last-child { margin-bottom: 0; }
+      .support-card { text-align: center; }
+      .support-card .support-msg { font-size: 14px; color: var(--ink-soft); }
+      details.setup-code { margin-top: 12px; }
+      details.setup-code summary { font-weight: 700; font-size: 14px; cursor: pointer; }
+      details.setup-code code {
+        display: block; margin-top: 8px; padding: 10px 12px; overflow-x: auto;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+        font-size: 12.5px; white-space: pre;
+      }
+      footer { text-align: center; color: var(--ink-soft); font-size: 12px; padding: 0 14px 30px; }
+      @media (prefers-reduced-motion: reduce) {
+        .die.rolling, .coin.flipping, .life-delta.show, .timer-display.timeup .num { animation: none; }
+        .prob-fill, .ring-fg { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="tabbar" aria-label="ツール切り替え">
+      <div class="tabbar-inner" role="tablist">
+        <button class="tab-btn" role="tab" aria-selected="true" data-tab="life">ライフ</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="dice">ダイス</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="coin">コイン・先攻</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="timer">タイマー</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="prob">確率計算</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="counter">カウンター</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="gear">グッズ＆応援</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="guide">使い方ガイド</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- ===== ライフカウンター ===== -->
+      <section class="panel active" id="panel-life" role="tabpanel">
+        <h2>ライフカウンター</h2>
+        <p class="lead">対戦人数と初期ライフを選んでスタート。毒カウンターとエネルギーカウンターも各プレイヤーに付けられます。</p>
+
+        <div class="card">
+          <div class="row between">
+            <div>
+              <label class="field">対戦人数</label>
+              <div class="row" id="pcount-row">
+                <button class="chip" data-pcount="2" aria-pressed="true">2人</button>
+                <button class="chip" data-pcount="3" aria-pressed="false">3人</button>
+                <button class="chip" data-pcount="4" aria-pressed="false">4人</button>
+              </div>
+            </div>
+            <div>
+              <label class="field">初期ライフ（プリセット）</label>
+              <div class="row" id="preset-row">
+                <button class="chip" data-preset="20" aria-pressed="true">20</button>
+                <button class="chip" data-preset="25" aria-pressed="false">25</button>
+                <button class="chip" data-preset="30" aria-pressed="false">30</button>
+                <button class="chip" data-preset="40" aria-pressed="false">40（統率者）</button>
+                <button class="chip" data-preset="8000" aria-pressed="false">8000（遊戯王）</button>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:14px;">
+            <div style="flex:1 1 160px;">
+              <label class="field" for="custom-life">カスタム初期ライフ</label>
+              <input type="number" id="custom-life" min="1" max="999999" placeholder="例：10000" inputmode="numeric" />
+            </div>
+            <button class="btn gold" id="life-start" style="align-self:flex-end;">この設定で対戦開始</button>
+            <button class="btn ghost" id="life-reset" style="align-self:flex-end;">リセット</button>
+            <button class="btn ghost" id="life-undo" style="align-self:flex-end;">1つ戻す</button>
+          </div>
+        </div>
+
+        <div class="winner-banner" id="winner-banner"></div>
+        <div class="life-grid" id="life-grid"></div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="row between">
+            <strong>ライフの履歴</strong>
+            <button class="btn ghost" id="log-clear" style="min-height:40px; padding:6px 14px; font-size:14px;">履歴を消す</button>
+          </div>
+          <ul class="log-list" id="log-list" style="margin-top:8px;"></ul>
+          <p class="empty-note" id="log-empty">まだ変更はありません。</p>
+        </div>
+      </section>
+
+      <!-- ===== ダイス ===== -->
+      <section class="panel" id="panel-dice" role="tabpanel">
+        <h2>ダイスロール</h2>
+        <p class="lead">ダイスの種類と個数を選んで振ります。合計と履歴が残ります。</p>
+        <div class="dice-stage" id="dice-stage">
+          <p style="color:#dcead9; font-weight:700; margin:0;">「振る」を押してダイスを振ろう</p>
+        </div>
+        <div class="dice-total" id="dice-total"></div>
+        <div class="card">
+          <label class="field">ダイスの種類</label>
+          <div class="row" id="dice-type-row">
+            <button class="chip" data-dtype="4" aria-pressed="false">D4</button>
+            <button class="chip" data-dtype="6" aria-pressed="true">D6</button>
+            <button class="chip" data-dtype="8" aria-pressed="false">D8</button>
+            <button class="chip" data-dtype="10" aria-pressed="false">D10</button>
+            <button class="chip" data-dtype="12" aria-pressed="false">D12</button>
+            <button class="chip" data-dtype="20" aria-pressed="false">D20</button>
+            <button class="chip" data-dtype="100" aria-pressed="false">D100</button>
+          </div>
+          <div class="row" style="margin-top:16px;">
+            <div>
+              <label class="field">個数</label>
+              <div class="stepper">
+                <button id="dice-count-minus" aria-label="ダイスを減らす">−</button>
+                <span class="sv" id="dice-count-val">2</span>
+                <button id="dice-count-plus" aria-label="ダイスを増やす">＋</button>
+              </div>
+            </div>
+            <button class="btn gold" id="dice-roll" style="align-self:flex-end; flex:1 1 140px;">振る</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row between">
+            <strong>ロール履歴</strong>
+            <button class="btn ghost" id="dice-history-clear" style="min-height:40px; padding:6px 14px; font-size:14px;">履歴を消す</button>
+          </div>
+          <div class="history-chips" id="dice-history" style="margin-top:10px;"></div>
+          <p class="empty-note" id="dice-history-empty">まだ振っていません。</p>
+        </div>
+      </section>
+
+      <!-- ===== コイン・先攻 ===== -->
+      <section class="panel" id="panel-coin" role="tabpanel">
+        <h2>コイントス＆先攻決め</h2>
+        <p class="lead">コイントスで先攻・後攻を決めたり、ランダムに先攻プレイヤーを選べます。</p>
+        <div class="card">
+          <div class="coin-wrap">
+            <div class="coin" id="coin">
+              <div class="coin-face coin-front">表</div>
+              <div class="coin-face coin-back">裏</div>
+            </div>
+          </div>
+          <p class="coin-result" id="coin-result">タップでコイントス</p>
+          <div class="row" style="justify-content:center;">
+            <button class="btn gold" id="coin-flip">コイントス</button>
+            <button class="btn ghost" id="coin-reset">記録リセット</button>
+          </div>
+          <div class="stat-grid" style="margin-top:16px;">
+            <div class="stat-box"><span class="num" id="coin-heads">0</span><small>表が出た回数</small></div>
+            <div class="stat-box"><span class="num" id="coin-tails">0</span><small>裏が出た回数</small></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>先攻プレイヤーをランダムに選ぶ</strong>
+          <div class="row" style="margin-top:10px;">
+            <label class="field" style="margin:0;">人数</label>
+            <div class="stepper">
+              <button id="fp-minus" aria-label="人数を減らす">−</button>
+              <span class="sv" id="fp-count">4</span>
+              <button id="fp-plus" aria-label="人数を増やす">＋</button>
+            </div>
+          </div>
+          <div class="fp-players" id="fp-players"></div>
+          <p class="coin-result" id="fp-result" style="font-size:17px;"></p>
+          <div class="row" style="justify-content:center;">
+            <button class="btn" id="fp-pick">先攻を決める</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== タイマー ===== -->
+      <section class="panel" id="panel-timer" role="tabpanel">
+        <h2>タイマー＆ストップウォッチ</h2>
+        <p class="lead">制限時間のある対戦や、ターン時間の計測に。時間になると音と点滅で知らせます。</p>
+        <div class="seg" role="group" aria-label="タイマーモード">
+          <button id="mode-countdown" aria-pressed="true">カウントダウン</button>
+          <button id="mode-stopwatch" aria-pressed="false">ストップウォッチ</button>
+        </div>
+
+        <div id="countdown-box">
+          <div class="card">
+            <div class="ring-wrap">
+              <svg width="210" height="210" viewBox="0 0 210 210" role="img" aria-label="残り時間のリング">
+                <circle class="ring-bg" cx="105" cy="105" r="92" fill="none" stroke-width="12" />
+                <circle class="ring-fg" id="ring" cx="105" cy="105" r="92" fill="none" stroke-width="12" stroke-linecap="round" transform="rotate(-90 105 105)" />
+              </svg>
+            </div>
+            <div class="timer-display" id="cd-display"><span class="num" id="cd-time">05:00</span></div>
+            <label class="field">プリセット</label>
+            <div class="row" id="cd-presets">
+              <button class="chip" data-cd="30">30秒</button>
+              <button class="chip" data-cd="60">1分</button>
+              <button class="chip" data-cd="180">3分</button>
+              <button class="chip" data-cd="300" aria-pressed="true">5分</button>
+              <button class="chip" data-cd="600">10分</button>
+              <button class="chip" data-cd="1200">20分</button>
+              <button class="chip" data-cd="3000">50分</button>
+            </div>
+            <div class="form-grid-2" style="margin-top:14px;">
+              <div>
+                <label class="field" for="cd-min">分</label>
+                <input type="number" id="cd-min" min="0" max="999" value="5" inputmode="numeric" />
+              </div>
+              <div>
+                <label class="field" for="cd-sec">秒</label>
+                <input type="number" id="cd-sec" min="0" max="59" value="0" inputmode="numeric" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:16px; justify-content:center;">
+              <button class="btn gold" id="cd-start">スタート</button>
+              <button class="btn ghost" id="cd-pause" disabled>一時停止</button>
+              <button class="btn ghost" id="cd-reset">リセット</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="stopwatch-box" style="display:none;">
+          <div class="card">
+            <div class="timer-display"><span class="num" id="sw-time">00:00.0</span></div>
+            <div class="row" style="justify-content:center;">
+              <button class="btn gold" id="sw-start">スタート</button>
+              <button class="btn ghost" id="sw-lap" disabled>ラップ</button>
+              <button class="btn ghost" id="sw-reset">リセット</button>
+            </div>
+          </div>
+          <div class="card">
+            <strong>ラップ</strong>
+            <ul class="lap-list" id="lap-list" style="margin-top:8px;"></ul>
+            <p class="empty-note" id="lap-empty">ラップはまだありません。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 確率計算 ===== -->
+      <section class="panel" id="panel-prob" role="tabpanel">
+        <h2>ドロー確率計算</h2>
+        <p class="lead">デッキに欲しいカードが何枚入っていれば、初手で何％引けるかが分かります（超幾何分布）。</p>
+        <div class="card">
+          <div class="form-grid">
+            <div>
+              <label class="field" for="prob-deck">デッキの枚数</label>
+              <input type="number" id="prob-deck" min="1" max="999" value="60" inputmode="numeric" />
+            </div>
+            <div>
+              <label class="field" for="prob-copies">欲しいカードの投入枚数</label>
+              <input type="number" id="prob-copies" min="0" max="999" value="4" inputmode="numeric" />
+            </div>
+            <div>
+              <label class="field" for="prob-draw">引く枚数（手札）</label>
+              <input type="number" id="prob-draw" min="0" max="999" value="7" inputmode="numeric" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="chip" data-prob-preset="60,4,7" aria-pressed="false">60枚・4投・7枚引き</button>
+            <button class="chip" data-prob-preset="40,4,5" aria-pressed="false">40枚・4投・5枚引き</button>
+            <button class="chip" data-prob-preset="50,3,6" aria-pressed="false">50枚・3投・6枚引き</button>
+          </div>
+          <div class="prob-big">
+            <small style="font-weight:800; color:var(--ink-soft);">1枚以上引ける確率</small>
+            <div class="num" id="prob-main">—</div>
+          </div>
+          <div class="prob-bars" id="prob-bars"></div>
+          <p class="empty-note" id="prob-note" style="margin-top:12px;"></p>
+        </div>
+        <div class="card">
+          <strong>マリガン後の確率も見る</strong>
+          <p class="lead" style="margin:6px 0 12px;">手札を引き直した場合（デッキに戻して同枚数引き直し）も含めた、最終的に1枚以上引ける確率です。</p>
+          <div class="row between">
+            <span style="font-weight:700;">マリガン込みの確率</span>
+            <span class="num" id="prob-mulligan" style="font-size:30px; font-weight:700;">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== カウンター ===== -->
+      <section class="panel" id="panel-counter" role="tabpanel">
+        <h2>汎用カウンター</h2>
+        <p class="lead">ターン数、トークンの数、エネルギーなど、数えたいものを自由に追加できます。</p>
+        <div id="counter-list"></div>
+        <div class="card">
+          <div class="row">
+            <div style="flex:1 1 180px;">
+              <label class="field" for="counter-name">カウンター名</label>
+              <input type="text" id="counter-name" placeholder="例：トークン、エネルギー" maxlength="30" />
+            </div>
+            <div style="flex:0 1 120px;">
+              <label class="field" for="counter-init">初期値</label>
+              <input type="number" id="counter-init" value="0" inputmode="numeric" />
+            </div>
+            <button class="btn" id="counter-add" style="align-self:flex-end;">追加する</button>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn ghost" id="counter-reset-all">全部0に戻す</button>
+          </div>
+        </div>
+      </section>
+      <!-- ===== グッズ＆応援 ===== -->
+      <section class="panel" id="panel-gear" role="tabpanel">
+        <h2>カード用品ガイド＆応援</h2>
+        <p class="lead">対戦を快適にする定番グッズの選び方と、大会・対戦会の持ち物リストです。このページの運営は、アフィリエイトと応援でまかなう想定です。</p>
+
+        <div class="gear-grid" id="gear-grid">
+          <div class="card gear-card" style="margin-bottom:0;">
+            <h3>スリーブ（アウター）</h3>
+            <p>カードを傷と汚れから守る基本アイテム。まず自分のカードサイズを確認しましょう。</p>
+            <ul class="points">
+              <li>スタンダードサイズ（約66×91mm）とスモールサイズ（約59×86mm）がある</li>
+              <li>シャッフルが多いなら、滑りの良いエンボス加工が扱いやすい</li>
+              <li>予備を含めてデッキ枚数＋10枚以上あると安心</li>
+            </ul>
+            <div class="gear-actions">
+              <a class="gear-link" data-gear-link="sleeve" href="#" target="_blank" rel="noopener sponsored">楽天で見る</a>
+              <a class="gear-link amazon" data-amazon-link="sleeve" href="#" target="_blank" rel="noopener sponsored">Amazonで見る</a>
+              <button class="copy-btn" data-copy="カードゲーム スリーブ スタンダード 100枚">検索キーワードをコピー</button>
+            </div>
+          </div>
+
+          <div class="card gear-card" style="margin-bottom:0;">
+            <h3>インナースリーブ</h3>
+            <p>カードにぴったり被せる内側用。大事なカードはアウターとの二重スリーブで守ります。</p>
+            <ul class="points">
+              <li>「ジャストサイズ／パーフェクトサイズ」表記のものを選ぶ</li>
+              <li>二重にするとデッキが厚くなるので、デッキケースの容量も確認</li>
+              <li>高額カードや思い入れのあるカードに特におすすめ</li>
+            </ul>
+            <div class="gear-actions">
+              <a class="gear-link" data-gear-link="inner" href="#" target="_blank" rel="noopener sponsored">楽天で見る</a>
+              <a class="gear-link amazon" data-amazon-link="inner" href="#" target="_blank" rel="noopener sponsored">Amazonで見る</a>
+              <button class="copy-btn" data-copy="インナースリーブ ジャストサイズ カードゲーム">検索キーワードをコピー</button>
+            </div>
+          </div>
+
+          <div class="card gear-card" style="margin-bottom:0;">
+            <h3>デッキケース</h3>
+            <p>デッキを持ち運ぶケース。二重スリーブだと入らないこともあるので容量チェックが大事です。</p>
+            <ul class="points">
+              <li>二重スリーブのメインデッキ＋サイド分なら「100枚以上収納」が目安</li>
+              <li>仕切り板付きだとサイドボードと分けられて便利</li>
+              <li>開閉はマグネット式が片手で開けやすい</li>
+            </ul>
+            <div class="gear-actions">
+              <a class="gear-link" data-gear-link="deckcase" href="#" target="_blank" rel="noopener sponsored">楽天で見る</a>
+              <a class="gear-link amazon" data-amazon-link="deckcase" href="#" target="_blank" rel="noopener sponsored">Amazonで見る</a>
+              <button class="copy-btn" data-copy="デッキケース 100枚 二重スリーブ対応">検索キーワードをコピー</button>
+            </div>
+          </div>
+
+          <div class="card gear-card" style="margin-bottom:0;">
+            <h3>プレイマット</h3>
+            <p>対戦中のカードを守り、場の見やすさも上がります。大会でもほぼ必須のアイテムです。</p>
+            <ul class="points">
+              <li>1人用は約60×35cmが一般的。置き場所に合わせて選ぶ</li>
+              <li>裏面がラバーだとズレにくく、カードも拾いやすい</li>
+              <li>ゾーン（場の配置）が印刷されたものは初心者に分かりやすい</li>
+            </ul>
+            <div class="gear-actions">
+              <a class="gear-link" data-gear-link="playmat" href="#" target="_blank" rel="noopener sponsored">楽天で見る</a>
+              <a class="gear-link amazon" data-amazon-link="playmat" href="#" target="_blank" rel="noopener sponsored">Amazonで見る</a>
+              <button class="copy-btn" data-copy="プレイマット カードゲーム 60×35">検索キーワードをコピー</button>
+            </div>
+          </div>
+
+          <div class="card gear-card" style="margin-bottom:0;">
+            <h3>カードバインダー</h3>
+            <p>コレクションやトレード用カードの保管に。ページの方式で使い勝手が変わります。</p>
+            <ul class="points">
+              <li>9ポケット（3×3）が定番で、見開きで一覧しやすい</li>
+              <li>横から入れるサイドローディングはカードが落ちにくい</li>
+              <li>リング式はページの追加・入れ替えがしやすい</li>
+            </ul>
+            <div class="gear-actions">
+              <a class="gear-link" data-gear-link="binder" href="#" target="_blank" rel="noopener sponsored">楽天で見る</a>
+              <a class="gear-link amazon" data-amazon-link="binder" href="#" target="_blank" rel="noopener sponsored">Amazonで見る</a>
+              <button class="copy-btn" data-copy="カード バインダー 9ポケット サイドローディング">検索キーワードをコピー</button>
+            </div>
+          </div>
+
+          <div class="card gear-card" style="margin-bottom:0;">
+            <h3>ダイス＆小物ポーチ</h3>
+            <p>ダイス、カウンター、トークンなどの小物をひとまとめに。対戦中の机がすっきりします。</p>
+            <ul class="points">
+              <li>このツールのダイス機能と併用すれば持ち物は最小限でOK</li>
+              <li>毒・ダメージ用に色違いのダイスを数個持つと分かりやすい</li>
+              <li>ファスナー付きポーチならバッグの中で散らばらない</li>
+            </ul>
+            <div class="gear-actions">
+              <a class="gear-link" data-gear-link="pouch" href="#" target="_blank" rel="noopener sponsored">楽天で見る</a>
+              <a class="gear-link amazon" data-amazon-link="pouch" href="#" target="_blank" rel="noopener sponsored">Amazonで見る</a>
+              <button class="copy-btn" data-copy="ダイス ポーチ カードゲーム 小物ケース">検索キーワードをコピー</button>
+            </div>
+          </div>
+        </div>
+        <p class="aff-note">※「楽天で見る」「Amazonで見る」ボタンは、アフィリエイトリンクを設定すると表示されます（設定方法は下の「収益化セットアップ」）。設定前は、検索キーワードをコピーしてお使いの通販サイトで探せます。</p>
+        <p class="aff-note">当サイトは、Amazon.co.jpを宣伝しリンクすることによってサイトが紹介料を獲得できる手段を提供することを目的に設定されたアフィリエイトプログラムである、Amazonアソシエイト・プログラムの参加者です。</p>
+
+        <div class="card" style="margin-top:16px;">
+          <strong>大会・対戦会 持ち物チェックリスト</strong>
+          <ul class="check-list" style="margin-top:8px;">
+            <li><span class="mark">✓</span><span>デッキ（レギュレーションと枚数を前日に確認）</span></li>
+            <li><span class="mark">✓</span><span>予備スリーブ（対戦中に破れることがある）</span></li>
+            <li><span class="mark">✓</span><span>プレイマット</span></li>
+            <li><span class="mark">✓</span><span>ダイス・各種カウンター（ライフ管理はこのツールでも可）</span></li>
+            <li><span class="mark">✓</span><span>筆記用具とメモ（ライフの記録が必要な大会もある）</span></li>
+            <li><span class="mark">✓</span><span>スマホの充電（モバイルバッテリーがあると安心）</span></li>
+            <li><span class="mark">✓</span><span>飲み物・軽食（長時間の大会は体力勝負）</span></li>
+          </ul>
+        </div>
+
+        <div class="card support-card">
+          <strong style="font-size:17px;">このツールを応援する</strong>
+          <p class="support-msg">気に入ったら、上のグッズをアフィリエイトリンク経由で買ってもらえると運営の助けになります。Ko-fiから直接応援（投げ銭）もできます。受け取りはPayPal経由です。</p>
+          <a class="gear-link" id="support-link" href="#" target="_blank" rel="noopener" style="margin:0 auto;">応援する</a>
+          <p class="support-msg" id="support-pending" style="margin-bottom:0;">応援リンクは現在準備中です。</p>
+        </div>
+
+        <div class="card">
+          <strong>収益化セットアップ（運営者向け）</strong>
+          <p class="lead" style="margin:6px 0 14px;">収益を受け取るアカウントは運営者本人名義での登録が必要です。登録が済んだら、あんこに「リンクを設定して」と伝えるだけで、このページのボタンが有効になります。</p>
+          <div class="step-list">
+            <div class="step-item">
+              <span class="step-num">1</span>
+              <div>
+                <strong>アフィリエイトに登録する</strong>
+                <p>Amazonアソシエイトや楽天アフィリエイト（いずれも無料・審査あり）に登録し、カード用品の紹介リンクを発行できるようにします。収益は各プログラムから登録した口座に振り込まれます。</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">2</span>
+              <div>
+                <strong>発行したリンクをこのページに設定する</strong>
+                <p>リンクはページ内の設定欄（MONETIZATION_CONFIG）にまとめてあります。貼り付けるだけで上の「楽天で見る」「Amazonで見る」ボタンが自動で表示されます。設定作業はあんこに頼めます。</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">3</span>
+              <div>
+                <strong>応援（投げ銭）リンクを用意する</strong>
+                <p>Ko-fiなどの応援サービスでページを作り、そのリンクを設定すると「応援する」ボタンが表示されます。手数料や受け取り方法は各サービスの案内を確認してください。</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">4</span>
+              <div>
+                <strong>使ってもらう人を増やす</strong>
+                <p>収益はアクセス数に比例します。まずは対戦会やSNSで「ライフ管理に使ってるツール」として紹介してもらうのが現実的な第一歩です。週数百円は、継続して使ってくれる人が増えてからの目安で、保証はできません。</p>
+              </div>
+            </div>
+          </div>
+          <details class="setup-code">
+            <summary>設定欄の場所（技術メモ）</summary>
+            <code>ページ末尾のスクリプト内「MONETIZATION_CONFIG」に、
+supportUrl と links / amazonLinks（sleeve / inner / deckcase / playmat / binder / pouch）
+へ発行したURLを貼ると、対応するボタンが自動で表示されます。
+空のままの項目はボタンが表示されません。</code>
+          </details>
+        </div>
+      </section>
+      <!-- ===== 使い方ガイド ===== -->
+      <section class="panel" id="panel-guide" role="tabpanel">
+        <h2>使い方ガイド</h2>
+        <p class="lead">カードの守り方から大会の準備まで、対戦を快適にするコツを短くまとめました。</p>
+
+        <div class="card guide-card">
+          <h3>二重スリーブのやり方</h3>
+          <p>大事なカードを長く使うなら、内側と外側の2枚重ねが基本です。順番を守ると空気が入って膨らみにくくなります。</p>
+          <ul class="points">
+            <li>内側はカードにぴったりのジャストサイズから被せ、端から空気をそっと抜くように軽く押さえる</li>
+            <li>外側は内側ごと入る余裕のあるサイズで、角をつぶさないよう無理に押し込まない</li>
+            <li>入れ終わったらデッキ全体を軽く押さえて反りを確認し、予備のスリーブを数枚持っておく</li>
+          </ul>
+        </div>
+
+        <div class="card guide-card">
+          <h3>デッキケースの容量の見方</h3>
+          <p>ケースは「入るかどうか」だけで選ぶと当日に困ることがあります。表示されている収納枚数はあくまで目安として見ましょう。</p>
+          <ul class="points">
+            <li>二重スリーブにするとデッキはかなり厚くなるので、メイン＋サイドなら「100枚以上収納」が安心</li>
+            <li>仕切り付きならメインとサイドを分けられ、対戦前の入れ替えがスムーズ</li>
+            <li>買う前に今のデッキの厚さを測っておき、ケースの内寸と比べると失敗が減る</li>
+          </ul>
+        </div>
+
+        <div class="card guide-card">
+          <h3>ライフ記録で揉めないコツ</h3>
+          <p>ライフの数え間違いは悪気がなくても雰囲気を悪くします。記録のしかたを対戦前に決めておくのがコツです。</p>
+          <ul class="points">
+            <li>ライフが変わるたびに両者で声に出して確認する（「3点受けて17」など）</li>
+            <li>カウンターは今の数字を見る用、メモは変化の経緯を振り返る用に、併用すると見直しやすい</li>
+            <li>次の対戦の前に初期値のリセットを確認する習慣をつける</li>
+          </ul>
+        </div>
+
+        <div class="card guide-card">
+          <h3>ドロー確率の読み方</h3>
+          <p>欲しいカードが初手に来る確率は、感覚ではなく計算で見るとデッキ作りが楽になります。</p>
+          <ul class="points">
+            <li>見るべき数字は、デッキの総枚数・欲しいカードの枚数・引く枚数の3つ</li>
+            <li>このツールの確率計算で投入枚数を変えて比べると、1枚と複数枚で確率がどれだけ変わるか実感できる</li>
+            <li>確率が低いカードに頼るなら、引けなかったときの代わりの動きも決めておく</li>
+          </ul>
+        </div>
+
+        <div class="card guide-card">
+          <h3>プレイマットとダイスの選び方</h3>
+          <p>対戦の快適さを左右する地味に大事な道具です。見た目だけでなく、対戦中にどう使うかで選びましょう。</p>
+          <ul class="points">
+            <li>マットは裏面がラバーでズレにくいものを。サイズは置き場所に合わせて決める</li>
+            <li>ダイスは毒やダメージなど用途ごとに色違いで分けると見間違いが減る</li>
+            <li>マットは丸めて筒状のケースに、ダイスはファスナー付きポーチにまとめると持ち運びが楽</li>
+          </ul>
+        </div>
+
+        <div class="card guide-card">
+          <h3>初めての大会・対戦会の準備</h3>
+          <p>準備さえしておけば、当日は対戦に集中できます。前日のうちに持ち物と当日の流れを確認しておきましょう。</p>
+          <ul class="points">
+            <li>前日にデッキの枚数とレギュレーションを確認し、デッキリストが必要な大会ではリストも作っておく</li>
+            <li>持ち物はデッキ・予備スリーブ・筆記用具・プレイマット・ダイス類に、スマホの充電器も加える</li>
+            <li>受付時間と会場への行き方を前夜にもう一度確認しておくと、遅刻の心配が減る</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>カードゲームツール ― 対戦のお供にどうぞ</footer>
+
+    <script>
+      "use strict";
+      var $ = function (s, el) { return (el || document).querySelector(s); };
+      var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+
+      /* ================= Tabs ================= */
+      $$(".tab-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          $$(".tab-btn").forEach(function (b) { b.setAttribute("aria-selected", "false"); });
+          btn.setAttribute("aria-selected", "true");
+          $$(".panel").forEach(function (p) { p.classList.remove("active"); });
+          $("#panel-" + btn.getAttribute("data-tab")).classList.add("active");
+          window.scrollTo({ top: 0 });
+        });
+      });
+
+      /* ================= Life counter ================= */
+      var lifeState = {
+        count: 2,
+        startLife: 20,
+        players: [],
+        log: []
+      };
+      var PCOLORS = ["p1", "p2", "p3", "p4"];
+
+      function stepsFor(startLife) {
+        if (startLife >= 1000) return [1000, 500, 100];
+        if (startLife >= 100) return [50, 10, 1];
+        return [10, 5, 1];
+      }
+      function newPlayers() {
+        lifeState.players = [];
+        for (var i = 0; i < lifeState.count; i++) {
+          lifeState.players.push({ name: "プレイヤー" + (i + 1), life: lifeState.startLife, poison: 0, energy: 0 });
+        }
+      }
+      function renderLife() {
+        var grid = $("#life-grid");
+        grid.innerHTML = "";
+        var steps = stepsFor(lifeState.startLife);
+        lifeState.players.forEach(function (p, idx) {
+          var card = document.createElement("div");
+          card.className = "player " + PCOLORS[idx] + (p.life <= 0 ? " dead" : "");
+          var btns = "";
+          steps.slice().reverse().forEach(function (s) { btns += '<button data-delta="' + (-s) + '">−' + s + "</button>"; });
+          steps.forEach(function (s) { btns += '<button data-delta="' + s + '">+' + s + "</button>"; });
+          card.innerHTML =
+            '<span class="dead-badge">ライフ0</span>' +
+            '<input class="pname" type="text" maxlength="20" value="" aria-label="プレイヤー名" />' +
+            '<div class="life-num num"><span class="life-delta"></span><span class="lv"></span></div>' +
+            '<div class="life-btns">' + btns + "</div>" +
+            '<div class="sub-counters">' +
+              '<span class="sub-counter">毒 <button data-sub="poison" data-sd="-1" aria-label="毒を減らす">−</button><span class="sc-val poison-val"></span><button data-sub="poison" data-sd="1" aria-label="毒を増やす">＋</button></span>' +
+              '<span class="sub-counter">エネルギー <button data-sub="energy" data-sd="-1" aria-label="エネルギーを減らす">−</button><span class="sc-val energy-val"></span><button data-sub="energy" data-sd="1" aria-label="エネルギーを増やす">＋</button></span>' +
+            "</div>";
+          card.querySelector(".pname").value = p.name;
+          card.querySelector(".lv").textContent = p.life;
+          card.querySelector(".poison-val").textContent = p.poison;
+          card.querySelector(".energy-val").textContent = p.energy;
+
+          card.querySelector(".pname").addEventListener("change", function (e) {
+            p.name = e.target.value.trim() || ("プレイヤー" + (idx + 1));
+            e.target.value = p.name;
+          });
+          $$(".life-btns button", card).forEach(function (b) {
+            b.addEventListener("click", function () { changeLife(idx, parseInt(b.getAttribute("data-delta"), 10), card); });
+          });
+          $$(".sub-counter button", card).forEach(function (b) {
+            b.addEventListener("click", function () {
+              var key = b.getAttribute("data-sub");
+              p[key] = Math.max(0, p[key] + parseInt(b.getAttribute("data-sd"), 10));
+              card.querySelector("." + key + "-val").textContent = p[key];
+            });
+          });
+          grid.appendChild(card);
+        });
+        updateWinner();
+      }
+      function changeLife(idx, delta, card) {
+        var p = lifeState.players[idx];
+        var before = p.life;
+        p.life = Math.max(0, p.life + delta);
+        var actual = p.life - before;
+        if (actual === 0) return;
+        lifeState.log.unshift({ idx: idx, name: p.name, delta: actual, after: p.life });
+        card.querySelector(".lv").textContent = p.life;
+        card.classList.toggle("dead", p.life <= 0);
+        var dEl = card.querySelector(".life-delta");
+        dEl.textContent = (actual > 0 ? "+" : "") + actual;
+        dEl.className = "life-delta " + (actual > 0 ? "plus" : "minus");
+        void dEl.offsetWidth;
+        dEl.classList.add("show");
+        renderLog();
+        updateWinner();
+      }
+      function updateWinner() {
+        var banner = $("#winner-banner");
+        var alive = lifeState.players.filter(function (p) { return p.life > 0; });
+        if (lifeState.players.length > 1 && alive.length === 1) {
+          banner.textContent = alive[0].name + " の勝ち！";
+          banner.classList.add("show");
+        } else {
+          banner.classList.remove("show");
+        }
+      }
+      function renderLog() {
+        var list = $("#log-list");
+        list.innerHTML = "";
+        lifeState.log.slice(0, 12).forEach(function (e) {
+          var li = document.createElement("li");
+          var left = document.createElement("span");
+          left.textContent = e.name + "：" + (e.delta > 0 ? "+" : "") + e.delta;
+          var right = document.createElement("span");
+          right.className = "lt num";
+          right.textContent = "→ " + e.after;
+          li.appendChild(left); li.appendChild(right);
+          list.appendChild(li);
+        });
+        $("#log-empty").style.display = lifeState.log.length ? "none" : "block";
+      }
+      function resetLife() {
+        newPlayers();
+        lifeState.log = [];
+        renderLife();
+        renderLog();
+      }
+      $$("#pcount-row .chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          $$("#pcount-row .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+          chip.setAttribute("aria-pressed", "true");
+          lifeState.count = parseInt(chip.getAttribute("data-pcount"), 10);
+          resetLife();
+        });
+      });
+      $$("#preset-row .chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          $$("#preset-row .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+          chip.setAttribute("aria-pressed", "true");
+          lifeState.startLife = parseInt(chip.getAttribute("data-preset"), 10);
+          $("#custom-life").value = "";
+          resetLife();
+        });
+      });
+      $("#life-start").addEventListener("click", function () {
+        var v = parseInt($("#custom-life").value, 10);
+        if (!isNaN(v) && v >= 1) {
+          lifeState.startLife = Math.min(999999, v);
+          $$("#preset-row .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+        }
+        resetLife();
+      });
+      $("#life-reset").addEventListener("click", resetLife);
+      $("#life-undo").addEventListener("click", function () {
+        var e = lifeState.log.shift();
+        if (!e) return;
+        var p = lifeState.players[e.idx];
+        p.life = Math.max(0, p.life - e.delta);
+        renderLife();
+        renderLog();
+      });
+      $("#log-clear").addEventListener("click", function () { lifeState.log = []; renderLog(); });
+      resetLife();
+
+      /* ================= Dice ================= */
+      var diceState = { type: 6, count: 2, history: [] };
+      $$("#dice-type-row .chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          $$("#dice-type-row .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+          chip.setAttribute("aria-pressed", "true");
+          diceState.type = parseInt(chip.getAttribute("data-dtype"), 10);
+        });
+      });
+      $("#dice-count-minus").addEventListener("click", function () {
+        diceState.count = Math.max(1, diceState.count - 1);
+        $("#dice-count-val").textContent = diceState.count;
+      });
+      $("#dice-count-plus").addEventListener("click", function () {
+        diceState.count = Math.min(20, diceState.count + 1);
+        $("#dice-count-val").textContent = diceState.count;
+      });
+      $("#dice-roll").addEventListener("click", function () {
+        var stage = $("#dice-stage");
+        stage.innerHTML = "";
+        var results = [];
+        for (var i = 0; i < diceState.count; i++) {
+          var v = 1 + Math.floor(Math.random() * diceState.type);
+          results.push(v);
+          var die = document.createElement("div");
+          die.className = "die rolling";
+          die.innerHTML = '<span class="dv"></span><span class="dt">D' + diceState.type + "</span>";
+          die.querySelector(".dv").textContent = v;
+          stage.appendChild(die);
+        }
+        var total = results.reduce(function (a, b) { return a + b; }, 0);
+        $("#dice-total").innerHTML = "合計 <span class=\"num\">" + total + "</span>（" + results.join(" + ") + "）";
+        diceState.history.unshift("D" + diceState.type + "×" + diceState.count + " = " + total + "（" + results.join(", ") + "）");
+        renderDiceHistory();
+      });
+      function renderDiceHistory() {
+        var box = $("#dice-history");
+        box.innerHTML = "";
+        diceState.history.slice(0, 20).forEach(function (h) {
+          var s = document.createElement("span");
+          s.textContent = h;
+          box.appendChild(s);
+        });
+        $("#dice-history-empty").style.display = diceState.history.length ? "none" : "block";
+      }
+      $("#dice-history-clear").addEventListener("click", function () { diceState.history = []; renderDiceHistory(); });
+
+      /* ================= Coin & first player ================= */
+      var coinState = { heads: 0, tails: 0, flipping: false };
+      $("#coin-flip").addEventListener("click", function () {
+        if (coinState.flipping) return;
+        coinState.flipping = true;
+        var coin = $("#coin");
+        var isHeads = Math.random() < 0.5;
+        $("#coin-result").textContent = "コイントス中…";
+        coin.classList.remove("flipping");
+        void coin.offsetWidth;
+        coin.classList.add("flipping");
+        setTimeout(function () {
+          coin.style.transform = isHeads ? "rotateY(0deg)" : "rotateY(180deg)";
+          coin.classList.remove("flipping");
+          if (isHeads) { coinState.heads++; } else { coinState.tails++; }
+          $("#coin-heads").textContent = coinState.heads;
+          $("#coin-tails").textContent = coinState.tails;
+          $("#coin-result").textContent = isHeads ? "表！" : "裏！";
+          coinState.flipping = false;
+        }, 1000);
+      });
+      $("#coin-reset").addEventListener("click", function () {
+        coinState.heads = 0; coinState.tails = 0;
+        $("#coin-heads").textContent = "0";
+        $("#coin-tails").textContent = "0";
+        $("#coin-result").textContent = "タップでコイントス";
+        $("#coin").style.transform = "rotateY(0deg)";
+      });
+
+      var fpState = { count: 4, picking: false };
+      function renderFpPlayers() {
+        var box = $("#fp-players");
+        box.innerHTML = "";
+        for (var i = 0; i < fpState.count; i++) {
+          var b = document.createElement("div");
+          b.className = "fp-player";
+          b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "center";
+          b.textContent = i + 1;
+          box.appendChild(b);
+        }
+      }
+      $("#fp-minus").addEventListener("click", function () {
+        fpState.count = Math.max(2, fpState.count - 1);
+        $("#fp-count").textContent = fpState.count;
+        renderFpPlayers();
+      });
+      $("#fp-plus").addEventListener("click", function () {
+        fpState.count = Math.min(8, fpState.count + 1);
+        $("#fp-count").textContent = fpState.count;
+        renderFpPlayers();
+      });
+      $("#fp-pick").addEventListener("click", function () {
+        if (fpState.picking) return;
+        fpState.picking = true;
+        $("#fp-result").textContent = "選出中…";
+        var cells = $$("#fp-players .fp-player");
+        cells.forEach(function (c) { c.classList.remove("winner", "lit"); });
+        var winner = Math.floor(Math.random() * fpState.count);
+        var steps = 14 + winner;
+        var i = 0;
+        var timer = setInterval(function () {
+          cells.forEach(function (c) { c.classList.remove("lit"); });
+          var cur = cells[i % fpState.count];
+          cur.classList.add("lit");
+          if (i >= steps) {
+            clearInterval(timer);
+            cur.classList.remove("lit");
+            cur.classList.add("winner");
+            $("#fp-result").textContent = "プレイヤー" + (winner + 1) + " が先攻！";
+            fpState.picking = false;
+          }
+          i++;
+        }, 110);
+      });
+      renderFpPlayers();
+
+      /* ================= Audio beep ================= */
+      var audioCtx = null;
+      function beep(times) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          for (var i = 0; i < times; i++) {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "sine"; osc.frequency.value = 880;
+            var t = audioCtx.currentTime + i * 0.28;
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + 0.26);
+          }
+        } catch (e) { /* audio unavailable */ }
+      }
+
+      /* ================= Timer ================= */
+      function fmtMS(sec) {
+        sec = Math.max(0, Math.ceil(sec));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+      var RING_C = 2 * Math.PI * 92;
+      var ring = $("#ring");
+      ring.style.strokeDasharray = RING_C;
+      ring.style.strokeDashoffset = 0;
+
+      var cd = { total: 300, remain: 300, running: false, intId: null, lastTs: 0 };
+      function cdRender() {
+        $("#cd-time").textContent = fmtMS(cd.remain);
+        var frac = cd.total > 0 ? cd.remain / cd.total : 0;
+        ring.style.strokeDashoffset = RING_C * (1 - frac);
+      }
+      function cdSetFromInputs() {
+        var m = parseInt($("#cd-min").value, 10) || 0;
+        var s = parseInt($("#cd-sec").value, 10) || 0;
+        cd.total = Math.max(1, m * 60 + s);
+        cd.remain = cd.total;
+        $("#cd-display").classList.remove("timeup");
+        cdRender();
+      }
+      function cdStop() {
+        cd.running = false;
+        if (cd.intId) clearInterval(cd.intId);
+        cd.intId = null;
+        $("#cd-start").disabled = false;
+        $("#cd-pause").disabled = true;
+        $("#cd-pause").textContent = "一時停止";
+      }
+      $("#cd-start").addEventListener("click", function () {
+        if (cd.remain <= 0) cdSetFromInputs();
+        $("#cd-display").classList.remove("timeup");
+        cd.running = true;
+        cd.lastTs = Date.now();
+        $("#cd-start").disabled = true;
+        $("#cd-pause").disabled = false;
+        cd.intId = setInterval(function () {
+          var now = Date.now();
+          cd.remain -= (now - cd.lastTs) / 1000;
+          cd.lastTs = now;
+          if (cd.remain <= 0) {
+            cd.remain = 0;
+            cdRender();
+            cdStop();
+            $("#cd-display").classList.add("timeup");
+            beep(3);
+            return;
+          }
+          cdRender();
+        }, 200);
+      });
+      $("#cd-pause").addEventListener("click", function () {
+        if (cd.running) { cdStop(); this.textContent = "一時停止中"; $("#cd-start").textContent = "再開"; }
+      });
+      $("#cd-reset").addEventListener("click", function () { cdStop(); $("#cd-start").textContent = "スタート"; cdSetFromInputs(); });
+      $$("#cd-presets .chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          $$("#cd-presets .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+          chip.setAttribute("aria-pressed", "true");
+          var sec = parseInt(chip.getAttribute("data-cd"), 10);
+          $("#cd-min").value = Math.floor(sec / 60);
+          $("#cd-sec").value = sec % 60;
+          cdStop(); $("#cd-start").textContent = "スタート";
+          cdSetFromInputs();
+        });
+      });
+      $("#cd-min").addEventListener("change", function () { cdStop(); cdSetFromInputs(); });
+      $("#cd-sec").addEventListener("change", function () { cdStop(); cdSetFromInputs(); });
+      cdRender();
+
+      var sw = { elapsed: 0, running: false, intId: null, lastTs: 0, laps: [] };
+      function fmtSW(ms) {
+        var t = Math.floor(ms / 100);
+        var m = Math.floor(t / 600), s = Math.floor((t % 600) / 10), d = t % 10;
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") + "." + d;
+      }
+      function swRender() { $("#sw-time").textContent = fmtSW(sw.elapsed); }
+      $("#sw-start").addEventListener("click", function () {
+        if (sw.running) {
+          sw.running = false;
+          clearInterval(sw.intId);
+          this.textContent = "再開";
+          $("#sw-lap").disabled = true;
+        } else {
+          sw.running = true;
+          sw.lastTs = Date.now();
+          this.textContent = "ストップ";
+          $("#sw-lap").disabled = false;
+          sw.intId = setInterval(function () {
+            var now = Date.now();
+            sw.elapsed += now - sw.lastTs;
+            sw.lastTs = now;
+            swRender();
+          }, 47);
+        }
+      });
+      $("#sw-lap").addEventListener("click", function () {
+        if (!sw.running) return;
+        sw.laps.unshift(sw.elapsed);
+        renderLaps();
+      });
+      function renderLaps() {
+        var list = $("#lap-list");
+        list.innerHTML = "";
+        sw.laps.forEach(function (t, i) {
+          var li = document.createElement("li");
+          var a = document.createElement("span"); a.textContent = "ラップ " + (sw.laps.length - i);
+          var b = document.createElement("span"); b.className = "num"; b.textContent = fmtSW(t);
+          li.appendChild(a); li.appendChild(b);
+          list.appendChild(li);
+        });
+        $("#lap-empty").style.display = sw.laps.length ? "none" : "block";
+      }
+      $("#sw-reset").addEventListener("click", function () {
+        sw.running = false; clearInterval(sw.intId); sw.elapsed = 0; sw.laps = [];
+        $("#sw-start").textContent = "スタート";
+        $("#sw-lap").disabled = true;
+        swRender(); renderLaps();
+      });
+      $("#mode-countdown").addEventListener("click", function () {
+        this.setAttribute("aria-pressed", "true");
+        $("#mode-stopwatch").setAttribute("aria-pressed", "false");
+        $("#countdown-box").style.display = "block";
+        $("#stopwatch-box").style.display = "none";
+      });
+      $("#mode-stopwatch").addEventListener("click", function () {
+        this.setAttribute("aria-pressed", "true");
+        $("#mode-countdown").setAttribute("aria-pressed", "false");
+        $("#countdown-box").style.display = "none";
+        $("#stopwatch-box").style.display = "block";
+      });
+
+      /* ================= Probability ================= */
+      function logComb(n, k) {
+        if (k < 0 || k > n) return -Infinity;
+        k = Math.min(k, n - k);
+        var r = 0;
+        for (var i = 0; i < k; i++) r += Math.log(n - i) - Math.log(i + 1);
+        return r;
+      }
+      function hyperP(N, K, n, k) {
+        return Math.exp(logComb(K, k) + logComb(N - K, n - k) - logComb(N, n));
+      }
+      function calcProb() {
+        var N = parseInt($("#prob-deck").value, 10);
+        var K = parseInt($("#prob-copies").value, 10);
+        var n = parseInt($("#prob-draw").value, 10);
+        var note = $("#prob-note");
+        var bars = $("#prob-bars");
+        bars.innerHTML = "";
+        if (isNaN(N) || isNaN(K) || isNaN(n) || N < 1 || K < 0 || n < 0 || K > N || n > N) {
+          $("#prob-main").textContent = "—";
+          $("#prob-mulligan").textContent = "—";
+          note.textContent = "入力を確認してください（投入枚数・引く枚数はデッキ枚数以下にしてください）。";
+          return;
+        }
+        note.textContent = "";
+        var maxK = Math.min(K, n);
+        var pAtLeast1 = 0;
+        for (var k = 0; k <= maxK; k++) {
+          var p = hyperP(N, K, n, k);
+          if (k >= 1) pAtLeast1 += p;
+          var row = document.createElement("div");
+          row.className = "prob-row";
+          var label = document.createElement("span");
+          label.textContent = k + "枚引く";
+          var track = document.createElement("div");
+          track.className = "prob-track";
+          var fill = document.createElement("div");
+          fill.className = "prob-fill";
+          fill.style.width = Math.max(p * 100, p > 0 ? 1.5 : 0) + "%";
+          track.appendChild(fill);
+          var val = document.createElement("span");
+          val.className = "num";
+          val.textContent = (p * 100).toFixed(1) + "%";
+          row.appendChild(label); row.appendChild(track); row.appendChild(val);
+          bars.appendChild(row);
+        }
+        $("#prob-main").textContent = (pAtLeast1 * 100).toFixed(1) + "%";
+        var mull = 1 - Math.pow(1 - pAtLeast1, 2);
+        $("#prob-mulligan").textContent = (mull * 100).toFixed(1) + "%";
+      }
+      ["prob-deck", "prob-copies", "prob-draw"].forEach(function (id) {
+        $("#" + id).addEventListener("input", calcProb);
+      });
+      $$("[data-prob-preset]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          var parts = chip.getAttribute("data-prob-preset").split(",");
+          $("#prob-deck").value = parts[0];
+          $("#prob-copies").value = parts[1];
+          $("#prob-draw").value = parts[2];
+          calcProb();
+        });
+      });
+      calcProb();
+
+      /* ================= Generic counters ================= */
+      var counters = [
+        { name: "ターン数", value: 1 },
+        { name: "トークン", value: 0 },
+        { name: "手札枚数", value: 0 }
+      ];
+      function renderCounters() {
+        var list = $("#counter-list");
+        list.innerHTML = "";
+        counters.forEach(function (c, idx) {
+          var item = document.createElement("div");
+          item.className = "counter-item";
+          var name = document.createElement("span");
+          name.className = "cname";
+          name.textContent = c.name;
+          var minus = document.createElement("button");
+          minus.className = "cbtn minus"; minus.textContent = "−";
+          minus.setAttribute("aria-label", c.name + "を減らす");
+          var val = document.createElement("span");
+          val.className = "cval"; val.textContent = c.value;
+          var plus = document.createElement("button");
+          plus.className = "cbtn plus"; plus.textContent = "＋";
+          plus.setAttribute("aria-label", c.name + "を増やす");
+          var del = document.createElement("button");
+          del.className = "cdel"; del.textContent = "削除";
+          minus.addEventListener("click", function () { c.value--; val.textContent = c.value; });
+          plus.addEventListener("click", function () { c.value++; val.textContent = c.value; });
+          del.addEventListener("click", function () { counters.splice(idx, 1); renderCounters(); });
+          item.appendChild(name); item.appendChild(minus); item.appendChild(val); item.appendChild(plus); item.appendChild(del);
+          list.appendChild(item);
+        });
+        if (!counters.length) {
+          var p = document.createElement("p");
+          p.className = "empty-note";
+          p.textContent = "カウンターがありません。下のフォームから追加できます。";
+          list.appendChild(p);
+        }
+      }
+      $("#counter-add").addEventListener("click", function () {
+        var name = $("#counter-name").value.trim();
+        if (!name) { $("#counter-name").focus(); return; }
+        var init = parseInt($("#counter-init").value, 10);
+        counters.push({ name: name, value: isNaN(init) ? 0 : init });
+        $("#counter-name").value = "";
+        $("#counter-init").value = "0";
+        renderCounters();
+      });
+      $("#counter-reset-all").addEventListener("click", function () {
+        counters.forEach(function (c) { c.value = 0; });
+        renderCounters();
+      });
+      renderCounters();
+
+      /* ================= Monetization config =================
+         運営者向け設定欄：アフィリエイト／応援リンクを発行したら、
+         下の "" の中にURLを貼るだけで対応ボタンが自動表示されます。
+         空のままの項目はボタンが表示されません。 */
+      var MONETIZATION_CONFIG = {
+        supportUrl: "https://ko-fi.com/cardgametool",
+        links: {
+          sleeve: "https://a.r10.to/hgKIKs",
+          inner: "https://a.r10.to/hF9uG7",
+          deckcase: "https://a.r10.to/hYvs78",
+          playmat: "https://a.r10.to/hYE4ts",
+          binder: "https://a.r10.to/hRYVeV",
+          pouch: "https://a.r10.to/hPqe3x"
+        },
+        amazonLinks: {
+          sleeve: "https://www.amazon.co.jp/s?k=%E3%82%AB%E3%83%BC%E3%83%89%E3%82%B2%E3%83%BC%E3%83%A0%20%E3%82%B9%E3%83%AA%E3%83%BC%E3%83%96%20%E3%82%B9%E3%82%BF%E3%83%B3%E3%83%80%E3%83%BC%E3%83%89%20100%E6%9E%9A&tag=cardgametool-22",
+          inner: "https://www.amazon.co.jp/s?k=%E3%82%A4%E3%83%B3%E3%83%8A%E3%83%BC%E3%82%B9%E3%83%AA%E3%83%BC%E3%83%96%20%E3%82%B8%E3%83%A3%E3%82%B9%E3%83%88%E3%82%B5%E3%82%A4%E3%82%BA%20%E3%82%AB%E3%83%BC%E3%83%89%E3%82%B2%E3%83%BC%E3%83%A0&tag=cardgametool-22",
+          deckcase: "https://www.amazon.co.jp/s?k=%E3%83%87%E3%83%83%E3%82%AD%E3%82%B1%E3%83%BC%E3%82%B9%20100%E6%9E%9A%20%E4%BA%8C%E9%87%8D%E3%82%B9%E3%83%AA%E3%83%BC%E3%83%96%E5%AF%BE%E5%BF%9C&tag=cardgametool-22",
+          playmat: "https://www.amazon.co.jp/s?k=%E3%83%97%E3%83%AC%E3%82%A4%E3%83%9E%E3%83%83%E3%83%88%20%E3%82%AB%E3%83%BC%E3%83%89%E3%82%B2%E3%83%BC%E3%83%A0%2060%C3%9735&tag=cardgametool-22",
+          binder: "https://www.amazon.co.jp/s?k=%E3%82%AB%E3%83%BC%E3%83%89%20%E3%83%90%E3%82%A4%E3%83%B3%E3%83%80%E3%83%BC%209%E3%83%9D%E3%82%B1%E3%83%83%E3%83%88%20%E3%82%B5%E3%82%A4%E3%83%89%E3%83%AD%E3%83%BC%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0&tag=cardgametool-22",
+          pouch: "https://www.amazon.co.jp/s?k=%E3%83%80%E3%82%A4%E3%82%B9%20%E3%83%9D%E3%83%BC%E3%83%81%20%E3%82%AB%E3%83%BC%E3%83%89%E3%82%B2%E3%83%BC%E3%83%A0%20%E5%B0%8F%E7%89%A9%E3%82%B1%E3%83%BC%E3%82%B9&tag=cardgametool-22"
+        }
+      };
+      (function applyMonetization() {
+        $$("[data-gear-link]").forEach(function (a) {
+          var url = MONETIZATION_CONFIG.links[a.getAttribute("data-gear-link")] || "";
+          if (url) { a.setAttribute("href", url); a.classList.add("show"); }
+        });
+        $$("[data-amazon-link]").forEach(function (a) {
+          var url = MONETIZATION_CONFIG.amazonLinks[a.getAttribute("data-amazon-link")] || "";
+          if (url) { a.setAttribute("href", url); a.classList.add("show"); }
+        });
+        var support = $("#support-link");
+        if (MONETIZATION_CONFIG.supportUrl) {
+          support.setAttribute("href", MONETIZATION_CONFIG.supportUrl);
+          support.classList.add("show");
+          $("#support-pending").style.display = "none";
+        }
+      })();
+
+      /* 検索キーワードのコピー */
+      $$("[data-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy");
+          var done = function () {
+            var orig = btn.textContent;
+            btn.textContent = "コピーしました";
+            setTimeout(function () { btn.textContent = orig; }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+          } else { fallbackCopy(text); done(); }
+        });
+      });
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
+        document.body.removeChild(ta);
+      }
+    </script>
+  </body>
+</html>

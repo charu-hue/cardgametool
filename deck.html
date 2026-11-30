@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>デッキレシピ＆初手シミュレーター | カードゲームツール</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f2efe6; --bg-2: #e9e4d4; --surface: #fffdf6; --surface-2: #f6f1e2;
+        --ink: #22301f; --ink-soft: #5a6650; --line: #d8d0ba;
+        --felt: #1e5c40; --felt-deep: #14402c; --felt-ink: #eef7ee;
+        --gold: #c9922e; --gold-soft: #f3e3bb; --red: #b3372c; --red-soft: #f6d9d4;
+        --green: #2e7d46; --green-soft: #d8ecd9;
+        --shadow: 0 2px 10px rgba(34, 48, 31, .10); --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101711; --bg-2: #0b100c; --surface: #1b261c; --surface-2: #22301f;
+          --ink: #e9f0e2; --ink-soft: #a3b198; --line: #35452f;
+          --felt: #1e5c40; --felt-deep: #123626; --felt-ink: #eef7ee;
+          --gold: #d9a83f; --gold-soft: #3d3212; --red: #e0685c; --red-soft: #452520;
+          --green: #6fbf7f; --green-soft: #1d3620; --shadow: 0 2px 12px rgba(0,0,0,.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0; background: var(--bg); color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", sans-serif;
+        line-height: 1.6;
+      }
+      .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 48px; }
+      .topnav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .topnav a {
+        color: var(--felt-ink); background: var(--felt); text-decoration: none;
+        padding: 6px 14px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+      }
+      .topnav a.sub { background: var(--surface); color: var(--felt); border: 1px solid var(--line); }
+      h1 { font-size: 1.5rem; margin: 4px 0 2px; }
+      .lead { color: var(--ink-soft); font-size: .9rem; margin: 0 0 16px; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 16px; margin-bottom: 16px;
+      }
+      .card h2 { font-size: 1.1rem; margin: 0 0 10px; }
+      label { font-weight: 700; font-size: .9rem; }
+      input[type="text"], input[type="number"], textarea, select {
+        font: inherit; color: var(--ink); background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%;
+      }
+      textarea { min-height: 180px; resize: vertical; font-size: .92rem; }
+      button {
+        font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+        padding: 8px 14px; min-height: 2.4rem;
+      }
+      button.primary { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+      button.gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+      button.danger { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+      button:disabled { opacity: .45; cursor: not-allowed; }
+      button.seg-on { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .grow { flex: 1 1 200px; }
+      .hint { font-size: .82rem; color: var(--ink-soft); }
+      .badge {
+        display: inline-block; background: var(--gold-soft); color: var(--ink);
+        border-radius: 999px; padding: 1px 10px; font-size: .78rem; font-weight: 700;
+      }
+      .errors {
+        background: var(--red-soft); border: 1px solid var(--red); color: var(--ink);
+        border-radius: 10px; padding: 8px 12px; font-size: .85rem; margin-top: 8px; white-space: pre-wrap;
+      }
+      .hand { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .hand .chip {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+        padding: 8px 12px; font-weight: 700;
+      }
+      .hand .chip .cnt { color: var(--gold); font-family: "Oswald", sans-serif; margin-left: 4px; }
+      .prob {
+        background: var(--green-soft); border-radius: 10px; padding: 10px 12px;
+        font-size: .9rem; margin-top: 12px;
+      }
+      .decklist { list-style: none; margin: 10px 0 0; padding: 0; }
+      .decklist li {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px;
+        background: var(--surface-2);
+      }
+      .decklist button { padding: 2px 10px; min-height: 1.8rem; font-size: .8rem; }
+      .footnav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+      .footnav a { color: var(--felt); font-weight: 700; font-size: .9rem; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav class="topnav">
+        <a href="index.html">🏠 トップ（カードゲームツール）</a>
+        <a class="sub" href="swiss.html">🏆 スイスドロー対戦表</a>
+      </nav>
+
+      <h1>🃏 デッキレシピ＆初手シミュレーター</h1>
+      <p class="lead">デッキリストを貼り付けるだけで、初手のシミュレーションと「初手に入る確率」の計算ができます。デッキはこの端末に保存できます。</p>
+
+      <!-- デッキリスト入力 -->
+      <section class="card">
+        <h2>1. デッキリスト <span class="badge" id="deck-total">合計 0枚</span></h2>
+        <textarea id="deck-text" spellcheck="false"></textarea>
+        <p class="hint">1行に1種。書式は「カード名 x4」「カード名 4」「4 カード名」のどれでもOKです。枚数を書かない行は1枚として数えます。同じカード名は自動で合計されます。</p>
+        <div class="errors hidden" id="parse-errors"></div>
+        <div class="row" style="margin-top:12px;">
+          <input type="text" id="deck-name" class="grow" placeholder="デッキ名（保存用）" autocomplete="off" />
+          <button id="save-deck" class="primary" type="button">このデッキを保存</button>
+          <button id="load-sample" type="button">サンプルを読み込む</button>
+        </div>
+        <p class="hint" id="save-msg"></p>
+        <ul class="decklist" id="saved-list"></ul>
+      </section>
+
+      <!-- 初手シミュレーション -->
+      <section class="card">
+        <h2>2. 初手シミュレーション</h2>
+        <div class="row">
+          <span><label>引く枚数</label></span>
+          <button type="button" class="seg" data-draw="5">5枚</button>
+          <button type="button" class="seg" data-draw="6">6枚</button>
+          <button type="button" class="seg" data-draw="7">7枚</button>
+          <input type="number" id="draw-custom" min="1" max="60" placeholder="任意" style="width:90px; flex:0 0 90px;" />
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button id="draw-btn" class="primary" type="button">シャッフルして引く</button>
+          <button id="draw-one-btn" type="button" disabled>1枚引く</button>
+          <button id="mulligan-btn" type="button" disabled>マリガン</button>
+          <span class="hint" id="sim-info">まだ引いていません</span>
+        </div>
+        <div class="hand" id="hand-view"></div>
+        <div class="prob hidden" id="prob-box">
+          <div class="row">
+            <select id="prob-card" style="flex:1 1 200px;"></select>
+          </div>
+          <div id="prob-text" style="margin-top:6px;"></div>
+        </div>
+      </section>
+
+      <nav class="footnav">
+        <a href="index.html">← トップページ（カードゲームツール）</a>
+        <a href="swiss.html">スイスドロー対戦表 →</a>
+      </nav>
+    </div>
+
+    <script>
+      /*__CORE_START__*/
+      "use strict";
+      // ===== デッキ解析・確率計算 コアロジック（DOM非依存・単体テスト対象） =====
+
+      // 全角数字・全角ｘを半角に寄せる
+      function normalizeLine(s) {
+        return String(s)
+          .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+          .replace(/ｘ/g, "x")
+          .replace(/　/g, " ");
+      }
+
+      // デッキリストを解析する。
+      // 戻り値: { entries: [{name, count}]（同名は合計・出現順）, errors: [{line, raw, reason}], total }
+      // 対応書式: 「名前 x4」「名前 ×4」「4 x 名前」「名前 4」「4 名前」「名前のみ(=1枚)」
+      function parseDeckList(text) {
+        var entries = [];
+        var indexByName = {};
+        var errors = [];
+        var total = 0;
+        var lines = String(text).split(/\r?\n/);
+        lines.forEach(function (rawLine, i) {
+          var lineNo = i + 1;
+          var s = normalizeLine(rawLine).trim();
+          if (!s) return;
+          var name = null, count = null, m;
+          if ((m = s.match(/^(.+?)\s*[x×]\s*(\d+)$/))) { name = m[1].trim(); count = parseInt(m[2], 10); }
+          else if ((m = s.match(/^(\d+)\s*[x×]\s*(.+)$/))) { count = parseInt(m[1], 10); name = m[2].trim(); }
+          else if ((m = s.match(/^(.+?)\s+(\d+)$/))) { name = m[1].trim(); count = parseInt(m[2], 10); }
+          else if ((m = s.match(/^(\d+)\s+(.+)$/))) { count = parseInt(m[1], 10); name = m[2].trim(); }
+          else if (/^\d+$/.test(s) || /^[x×]\s*\d*$/.test(s) || /\d/.test(s) && /[x×]\s*$/.test(s)) {
+            errors.push({ line: lineNo, raw: rawLine, reason: "カード名が読み取れません" });
+            return;
+          } else { name = s; count = 1; }
+
+          if (!name) { errors.push({ line: lineNo, raw: rawLine, reason: "カード名が空です" }); return; }
+          if (!(count >= 1) || count > 999) {
+            errors.push({ line: lineNo, raw: rawLine, reason: "枚数は1〜999で指定してください" });
+            return;
+          }
+          if (indexByName[name] !== undefined) {
+            entries[indexByName[name]].count += count;
+          } else {
+            indexByName[name] = entries.length;
+            entries.push({ name: name, count: count });
+          }
+          total += count;
+        });
+        return { entries: entries, errors: errors, total: total };
+      }
+
+      // entries から実際のカード配列（名前の繰り返し）を作る
+      function buildDeckArray(entries) {
+        var arr = [];
+        entries.forEach(function (e) {
+          for (var i = 0; i < e.count; i++) arr.push(e.name);
+        });
+        return arr;
+      }
+
+      function shuffleDeck(arr, rng) {
+        rng = rng || Math.random;
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(rng() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      // 手札をカード名ごとにまとめる（出現順）
+      function handCounts(hand) {
+        var out = [], idx = {};
+        hand.forEach(function (name) {
+          if (idx[name] !== undefined) out[idx[name]].count++;
+          else { idx[name] = out.length; out.push({ name: name, count: 1 }); }
+        });
+        return out;
+      }
+
+      // 超幾何分布: デッキN枚・対象K枚からn枚引いて、対象が1枚以上入る確率
+      function probAtLeastOne(N, K, n) {
+        if (K <= 0 || n <= 0) return 0;
+        if (n > N) n = N;
+        if (n > N - K) return 1;
+        var miss = 1;
+        for (var i = 0; i < n; i++) miss *= (N - K - i) / (N - i);
+        return 1 - miss;
+      }
+      /*__CORE_END__*/
+    </script>
+
+    <script>
+      (function () {
+        "use strict";
+        var LS_DECKS = "deckToolSavedV1";
+        var LS_CURRENT = "deckToolCurrentV1";
+        var $ = function (id) { return document.getElementById(id); };
+
+        var SAMPLE = [
+          "エース x4", "ストライカー x4", "ブロッカー x4", "サポーター x4", "チャージャー x4",
+          "ヒーラー x4", "スカウト x4", "フィニッシャー x4", "トラップ x4", "フィールド x4"
+        ].join("\n");
+
+        var drawSize = 7;
+        var sim = null; // { remaining: [], hand: [], drawSize: n, mulligans: 0 }
+
+        function loadSaved() {
+          try { return JSON.parse(localStorage.getItem(LS_DECKS) || "[]"); } catch (e) { return []; }
+        }
+        function storeSaved(list) {
+          try { localStorage.setItem(LS_DECKS, JSON.stringify(list)); } catch (e) { /* 保存不可でも続行 */ }
+        }
+        function currentParse() { return parseDeckList($("deck-text").value); }
+
+        function renderParse() {
+          var p = currentParse();
+          $("deck-total").textContent = "合計 " + p.total + "枚（" + p.entries.length + "種）";
+          var errBox = $("parse-errors");
+          if (p.errors.length) {
+            errBox.classList.remove("hidden");
+            errBox.textContent = p.errors.map(function (e) {
+              return e.line + "行目: 「" + e.raw.trim() + "」— " + e.reason;
+            }).join("\n");
+          } else {
+            errBox.classList.add("hidden");
+            errBox.textContent = "";
+          }
+          // 確率計算用のカード選択
+          var sel = $("prob-card");
+          var prev = sel.value;
+          sel.innerHTML = "";
+          p.entries.forEach(function (e) {
+            var opt = document.createElement("option");
+            opt.value = e.name;
+            opt.textContent = e.name + "（" + e.count + "枚）";
+            sel.appendChild(opt);
+          });
+          if (prev && p.entries.some(function (e) { return e.name === prev; })) sel.value = prev;
+          renderProb(p);
+          return p;
+        }
+
+        function renderProb(p) {
+          p = p || currentParse();
+          var box = $("prob-box");
+          var name = $("prob-card").value;
+          if (!p.entries.length || !name) { box.classList.add("hidden"); return; }
+          var entry = p.entries.find(function (e) { return e.name === name; });
+          if (!entry) { box.classList.add("hidden"); return; }
+          box.classList.remove("hidden");
+          var prob = probAtLeastOne(p.total, entry.count, drawSize);
+          $("prob-text").textContent =
+            "デッキ" + p.total + "枚・「" + name + "」" + entry.count + "枚投入で、初手" + drawSize +
+            "枚に1枚以上入る確率: 約 " + (prob * 100).toFixed(1) + "%";
+        }
+
+        function renderSaved() {
+          var list = loadSaved();
+          var ul = $("saved-list");
+          ul.innerHTML = "";
+          list.forEach(function (d, i) {
+            var li = document.createElement("li");
+            var span = document.createElement("span");
+            span.textContent = d.name;
+            li.appendChild(span);
+            var btns = document.createElement("span");
+            var load = document.createElement("button");
+            load.type = "button"; load.textContent = "読み込む";
+            load.addEventListener("click", function () {
+              $("deck-text").value = d.text;
+              $("deck-name").value = d.name;
+              try { localStorage.setItem(LS_CURRENT, d.text); } catch (e) {}
+              sim = null; renderParse(); renderSim();
+            });
+            var del = document.createElement("button");
+            del.type = "button"; del.textContent = "削除";
+            del.addEventListener("click", function () {
+              var l = loadSaved(); l.splice(i, 1); storeSaved(l); renderSaved();
+            });
+            btns.appendChild(load); btns.appendChild(del);
+            li.appendChild(btns);
+            ul.appendChild(li);
+          });
+        }
+
+        function renderSim() {
+          var hv = $("hand-view");
+          hv.innerHTML = "";
+          var info = $("sim-info");
+          if (!sim) {
+            info.textContent = "まだ引いていません";
+            $("draw-one-btn").disabled = true;
+            $("mulligan-btn").disabled = true;
+            return;
+          }
+          handCounts(sim.hand).forEach(function (h) {
+            var chip = document.createElement("span");
+            chip.className = "chip";
+            chip.textContent = h.name;
+            var c = document.createElement("span");
+            c.className = "cnt"; c.textContent = "×" + h.count;
+            chip.appendChild(c);
+            hv.appendChild(chip);
+          });
+          info.textContent = "手札 " + sim.hand.length + "枚 / 残りデッキ " + sim.remaining.length +
+            "枚 / マリガン " + sim.mulligans + "回";
+          $("draw-one-btn").disabled = sim.remaining.length === 0;
+          $("mulligan-btn").disabled = false;
+        }
+
+        function doDraw() {
+          var p = currentParse();
+          if (!p.entries.length || p.total === 0) { $("sim-info").textContent = "まずデッキリストを入力してください"; return; }
+          var n = Math.min(drawSize, p.total);
+          var deck = shuffleDeck(buildDeckArray(p.entries), Math.random);
+          sim = { remaining: deck.slice(n), hand: deck.slice(0, n), drawSize: n, mulligans: 0 };
+          renderSim();
+        }
+
+        // イベント
+        $("deck-text").addEventListener("input", function () {
+          try { localStorage.setItem(LS_CURRENT, $("deck-text").value); } catch (e) {}
+          renderParse();
+        });
+        document.querySelectorAll(".seg").forEach(function (b) {
+          b.addEventListener("click", function () {
+            drawSize = parseInt(b.getAttribute("data-draw"), 10);
+            $("draw-custom").value = "";
+            markSeg(); renderProb();
+          });
+        });
+        $("draw-custom").addEventListener("change", function () {
+          var v = parseInt($("draw-custom").value, 10);
+          if (v >= 1 && v <= 200) { drawSize = v; markSeg(); renderProb(); }
+        });
+        function markSeg() {
+          document.querySelectorAll(".seg").forEach(function (b) {
+            b.classList.toggle("seg-on", parseInt(b.getAttribute("data-draw"), 10) === drawSize);
+          });
+        }
+        $("save-deck").addEventListener("click", function () {
+          var name = $("deck-name").value.trim();
+          if (!name) { $("save-msg").textContent = "デッキ名を入力してください。"; return; }
+          var list = loadSaved();
+          var existing = list.findIndex(function (d) { return d.name === name; });
+          var rec = { name: name, text: $("deck-text").value };
+          if (existing >= 0) list[existing] = rec; else list.push(rec);
+          storeSaved(list); renderSaved();
+          $("save-msg").textContent = "「" + name + "」を保存しました。";
+        });
+        $("load-sample").addEventListener("click", function () {
+          $("deck-text").value = SAMPLE;
+          $("deck-name").value = "サンプルデッキ";
+          try { localStorage.setItem(LS_CURRENT, SAMPLE); } catch (e) {}
+          sim = null; renderParse(); renderSim();
+        });
+        $("prob-card").addEventListener("change", function () { renderProb(); });
+        $("draw-btn").addEventListener("click", doDraw);
+        $("draw-one-btn").addEventListener("click", function () {
+          if (!sim || !sim.remaining.length) return;
+          sim.hand.push(sim.remaining.shift());
+          renderSim();
+        });
+        $("mulligan-btn").addEventListener("click", function () {
+          if (!sim) return;
+          var p = currentParse();
+          if (!p.entries.length) return;
+          var deck = shuffleDeck(buildDeckArray(p.entries), Math.random);
+          var n = Math.min(sim.drawSize, p.total);
+          sim = { remaining: deck.slice(n), hand: deck.slice(0, n), drawSize: n, mulligans: sim.mulligans + 1 };
+          renderSim();
+        });
+
+        // 初期化: 前回の入力があれば復元、なければサンプルを入れてすぐ試せるようにする
+        var savedText = null;
+        try { savedText = localStorage.getItem(LS_CURRENT); } catch (e) {}
+        $("deck-text").value = savedText !== null && savedText !== "" ? savedText : SAMPLE;
+        if (savedText === null || savedText === "") $("deck-name").value = "サンプルデッキ";
+        markSeg();
+        renderParse();
+        renderSaved();
+        renderSim();
+      })();
+    </script>
+  </body>
+</html>
